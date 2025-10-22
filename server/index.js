@@ -2,6 +2,7 @@ const express = require("express")
 const app = express()
 const cors = require("cors")
 const pool = require("./db")
+const axios = require("axios")
 
 app.use(cors())
 app.use(express.json())
@@ -103,13 +104,49 @@ app.post("/comments", async (req, res)=>{
             [comment_text,note_id]
         )
         res.json(new_comment.rows[0]);
-        console.log(new_comment.rows[0])
     } catch (error) {
          res.status(500).json("Server Error");
         console.error(error)
     }
 })
 
+app.post("/notes_sentiment", async (req,res)=>{
+    try {
+        const all_notes = await pool.query(
+            `
+             SELECT
+                note.note_id,
+                note.description
+            FROM
+                note
+        `
+        )
+        const ranked_notes = await axios.post("http://localhost:5000/notes_sentiment",all_notes.rows)
+        res.status(200).json(ranked_notes.data)
+    } catch (error) {
+         res.status(500).json(`Server Error : ${error}`);
+    }
+    
+})
+
+app.post("/comments_sentiment", async (req, res)=>{
+    try {
+        const all_comments= await pool.query(
+            `
+             SELECT
+               *
+            FROM
+                comments
+            WHERE 
+                note_id = $1
+        `,[req.body.note_id]
+        )
+        const ranked_comments = await axios.post("http://localhost:5000/comments_sentiment",all_comments.rows)
+        res.status(200).json(ranked_comments.data)
+    } catch (error) {
+        res.status(500).json(`Server Error : ${error}`);
+    }
+})
 
 app.listen(5001,()=>{
     console.log("server started on port 5001")
