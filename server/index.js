@@ -112,6 +112,7 @@ app.post("/comments", async (req, res)=>{
 
 app.post("/notes_sentiment", async (req,res)=>{
     try {
+        const positive = req.body.positive
         const all_notes = await pool.query(
             `
              SELECT
@@ -121,7 +122,12 @@ app.post("/notes_sentiment", async (req,res)=>{
                 note
         `
         )
-        const ranked_notes = await axios.post("http://localhost:5000/notes_sentiment",all_notes.rows)
+        let ranked_notes;
+        if(positive) {
+            ranked_notes = await axios.post("http://localhost:5000/notes_sentiment1",all_notes.rows)
+        } else {
+            ranked_notes = await axios.post("http://localhost:5000/notes_sentiment0",all_notes.rows)
+        }
         res.status(200).json(ranked_notes.data)
     } catch (error) {
          res.status(500).json(`Server Error : ${error}`);
@@ -131,6 +137,7 @@ app.post("/notes_sentiment", async (req,res)=>{
 
 app.post("/comments_sentiment", async (req, res)=>{
     try {
+        const positive = req.body.positive
         const all_comments= await pool.query(
             `
              SELECT
@@ -141,7 +148,12 @@ app.post("/comments_sentiment", async (req, res)=>{
                 note_id = $1
         `,[req.body.note_id]
         )
-        const ranked_comments = await axios.post("http://localhost:5000/comments_sentiment",all_comments.rows)
+        let ranked_comments;
+        if(positive) {
+            ranked_comments = await axios.post("http://localhost:5000/comments_sentiment1",all_comments.rows)
+        } else {
+            ranked_comments = await axios.post("http://localhost:5000/comments_sentiment0",all_comments.rows)
+        }
         res.status(200).json(ranked_comments.data)
     } catch (error) {
         res.status(500).json(`Server Error : ${error}`);
